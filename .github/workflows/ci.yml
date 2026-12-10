@@ -40,8 +40,19 @@ jobs:
         os: [ubuntu-latest]
         python-version: ["3.11", "3.12", "3.13", "3.14", "3.15"]
         include:
-          # Cross-platform sanity check on the two newest Pythons.
-          # (3.14 entries must stay while branch protection requires them.)
+          # All supported Pythons on every OS.
+          - os: windows-latest
+            python-version: "3.11"
+          - os: macos-latest
+            python-version: "3.11"
+          - os: windows-latest
+            python-version: "3.12"
+          - os: macos-latest
+            python-version: "3.12"
+          - os: windows-latest
+            python-version: "3.13"
+          - os: macos-latest
+            python-version: "3.13"
           - os: windows-latest
             python-version: "3.14"
           - os: macos-latest
