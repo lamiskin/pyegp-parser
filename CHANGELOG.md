@@ -4,6 +4,19 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.7](https://github.com/lamiskin/pyegp-parser/compare/v0.1.6...v0.1.7) (2026-12-10)
+
+
+### Dependencies
+
+* bump filelock from 4.2.1 to 4.3.0 ([#36](https://github.com/lamiskin/pyegp-parser/issues/36)) ([3a48973](https://github.com/lamiskin/pyegp-parser/commit/3a48973106672cc754bfefe71c97e95e0bb64ab4))
+* bump opentelemetry-api from 1.45.1 to 1.45.2 ([#35](https://github.com/lamiskin/pyegp-parser/issues/35)) ([accc9b1](https://github.com/lamiskin/pyegp-parser/commit/accc9b19ccc0829108e07604ff79ef366cf01b2f))
+
+
+### Documentation
+
+* align CONTRIBUTING approval note and add Python 3.15 support ([#38](https://github.com/lamiskin/pyegp-parser/issues/38)) ([d9d9b93](https://github.com/lamiskin/pyegp-parser/commit/d9d9b930b23e79c88ea49a231d3a16568cf78e09))
+
 ## [0.1.6](https://github.com/lamiskin/pyegp-parser/compare/v0.1.5...v0.1.6) (2026-10-25)
 
 
