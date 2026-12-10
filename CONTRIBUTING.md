@@ -22,7 +22,7 @@ uv run ruff format           # auto-format
 uv run mypy                  # type-check
 ```
 
-All of the above run in CI on every pull request across Python 3.11–3.14.
+All of the above run in CI on every pull request across Python 3.11–3.15.
 
 ## Guidelines
 
@@ -43,8 +43,14 @@ generated automatically.
 ## Releases
 
 Releases are automated with release-please: merging the generated "release" PR
-tags a new version and publishes to PyPI via Trusted Publishing. Maintainers do
-not publish manually.
+tags a new version and publishes to PyPI via Trusted Publishing.
+
+For a full release, GitHub Actions pauses at the `pypi` deployment environment
+for manual approval before publishing. A maintainer must review and approve the
+deployment in the Actions run; do not assume the release is published until
+that environment gate is approved and the publish job succeeds. No manual
+package upload is needed. Pre-releases publish to TestPyPI through the
+`testpypi` environment.
 
 ### Bootstrapping the first release (maintainers)
 
