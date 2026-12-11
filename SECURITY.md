@@ -36,10 +36,12 @@ output. Detected credentials are replaced with `[SENSITIVE - REDACTED]`:
 - SAS-encoded passwords (`{SAS002}...`) — `PROC PWENCODE` output is reversible,
   so it is treated as plaintext
 - `%LET` macro assignments whose variable name looks password-like
-- Values under a password-like key
+- Values under a password-like key, whatever their shape (string, list, dict,
+  or number)
 
-Redaction is applied when a `project.json` is written and to output returned by
-the MCP server. `to_dict()` is a pure serializer and does **not** redact — call
+Redaction is applied when a `project.json` is written and to MCP tool output
+(success results and error messages). `to_dict()` is a pure serializer and does
+**not** redact — call
 `pyegp_parser.redaction.redact()` yourself if you route output elsewhere, or
 pass `redact=False` to `serialize_project()` if you deliberately need
 byte-faithful code.
@@ -53,6 +55,20 @@ Treat that as a convenience, not a security boundary:
   an authentication-domain reference) will not match the patterns.
 - Column and macro-variable *names* containing "password" are deliberately left
   intact, because they are schema metadata rather than secrets.
+
+### MCP server trust boundary
+
+The optional MCP server (`pyegp-parser-mcp`) runs locally over stdio as a
+subprocess of your MCP client, with that client's filesystem access. Its tools
+accept unrestricted local paths by design — any `.egp` file (or, for
+`parse_egp_directory`, directory) the server process can read, and any
+`output_dir` it can write — with no sandbox or allow-list. Output reproduces
+file content (SAS code, execution/project logs, names, metadata) to the client
+application: treat it as untrusted data, not instructions, because a crafted
+`.egp` file could embed text aimed at an AI client. Redaction of MCP output is
+best-effort, as above, not a security boundary. Do not expose this server over
+a network transport (SSE/HTTP) without authentication and path confinement in
+front of it; the shipped entry point uses stdio only.
 
 **Review parser output before sharing it** outside your organisation, attaching
 it to an issue, or feeding it to an external service. If you find a credential
