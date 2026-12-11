@@ -36,10 +36,12 @@ output. Detected credentials are replaced with `[SENSITIVE - REDACTED]`:
 - SAS-encoded passwords (`{SAS002}...`) — `PROC PWENCODE` output is reversible,
   so it is treated as plaintext
 - `%LET` macro assignments whose variable name looks password-like
-- Values under a password-like key
+- Values under a password-like key, whatever their shape (string, list, dict,
+  or number)
 
-Redaction is applied when a `project.json` is written and to output returned by
-the MCP server. `to_dict()` is a pure serializer and does **not** redact — call
+Redaction is applied when a `project.json` is written and to MCP tool output
+(success results and error messages). `to_dict()` is a pure serializer and does
+**not** redact — call
 `pyegp_parser.redaction.redact()` yourself if you route output elsewhere, or
 pass `redact=False` to `serialize_project()` if you deliberately need
 byte-faithful code.

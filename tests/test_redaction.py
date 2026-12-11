@@ -140,3 +140,60 @@ def test_clean_code_is_returned_unchanged():
 
     assert redacted == source
     assert count == 0
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        ["hunter2"],
+        {"nested": "hunter2"},
+        1234,
+        True,
+        0,
+    ],
+)
+def test_sensitive_keys_replace_values_of_any_shape(value):
+    """A list/dict/number under a password-like key is still a credential."""
+    redacted, count = redact({"password": value})
+
+    assert redacted == {"password": REDACTION_PLACEHOLDER}
+    assert count == 1
+
+
+def test_sensitive_key_with_none_value_is_preserved():
+    """None carries no secret, so it is not rewritten."""
+    redacted, count = redact({"password": None})
+
+    assert redacted == {"password": None}
+    assert count == 0
+
+
+def test_sensitive_key_already_placeholder_not_recounted():
+    redacted, count = redact({"password": REDACTION_PLACEHOLDER})
+
+    assert redacted == {"password": REDACTION_PLACEHOLDER}
+    assert count == 0
+
+
+def test_scalar_string_root_is_scanned():
+    """redact() on a bare string pattern-scans it (no container needed)."""
+    redacted, count = redact("libname db oracle password=hunter2;")
+
+    assert "hunter2" not in redacted
+    assert REDACTION_PLACEHOLDER in redacted
+    assert count == 1
+
+
+def test_non_string_scalar_roots_unchanged():
+    assert redact(1234) == (1234, 0)
+    assert redact(None) == (None, 0)
+    assert redact(True) == (True, 0)
+
+
+def test_benign_values_under_other_keys_unchanged():
+    data = {"label": "hunter2 notes", "server": "SASApp", "retries": 3}
+
+    redacted, count = redact(data)
+
+    assert redacted == data
+    assert count == 0

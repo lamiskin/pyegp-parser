@@ -101,6 +101,8 @@ def redact(data: Any) -> tuple[Any, int]:
     Returns:
         Tuple of (redacted deep copy, total number of redactions).
     """
+    if isinstance(data, str):
+        return redact_text(data)
     redacted = copy.deepcopy(data)
     return redacted, _walk(redacted)
 
@@ -124,14 +126,16 @@ def _walk_item(container: list[Any], index: int) -> int:
 def _walk_dict(mapping: dict[str, Any]) -> int:
     count = 0
     for key, value in mapping.items():
-        if isinstance(value, str):
-            if is_sensitive_field(str(key)):
-                if value != REDACTION_PLACEHOLDER:
-                    mapping[key] = REDACTION_PLACEHOLDER
-                    count += 1
-            else:
-                mapping[key], found = redact_text(value)
-                count += found
+        if is_sensitive_field(str(key)):
+            # Replace the whole value whatever its shape: a list/dict/number
+            # under a password-like key is still a credential, and scanning
+            # only its contained strings would leak bare values.
+            if value is not None and value != REDACTION_PLACEHOLDER:
+                mapping[key] = REDACTION_PLACEHOLDER
+                count += 1
+        elif isinstance(value, str):
+            mapping[key], found = redact_text(value)
+            count += found
         else:
             count += _walk(value)
     return count

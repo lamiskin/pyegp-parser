@@ -15,6 +15,18 @@ from pyegp_parser import parse_directory, parse_file
 from pyegp_parser.redaction import redact
 from pyegp_parser.serializer import to_dict
 
+
+def _error_json(message: str) -> str:
+    """JSON error string with credential patterns scanned out of the message.
+
+    Paths in messages are left as-is (callers need them to locate files);
+    only credential-shaped substrings are redacted, via the scalar path of
+    ``redact()``.
+    """
+    text, _ = redact(message)
+    return json.dumps({"error": text})
+
+
 mcp = MCPServer(
     "pyegp-parser",
     instructions="Parse SAS Enterprise Guide .egp project files into structured JSON. Use these tools to extract code, data lineage, queries, and project structure from EGP archives.",
@@ -34,9 +46,9 @@ def parse_egp(file_path: str, output_dir: str | None = None) -> str:
     """
     path = Path(file_path)
     if not path.exists():
-        return json.dumps({"error": f"File not found: {file_path}"})
+        return _error_json(f"File not found: {file_path}")
     if path.suffix.lower() != ".egp":
-        return json.dumps({"error": f"Not an .egp file: {file_path}"})
+        return _error_json(f"Not an .egp file: {file_path}")
 
     try:
         if output_dir:
@@ -56,7 +68,7 @@ def parse_egp(file_path: str, output_dir: str | None = None) -> str:
             data, _ = redact(to_dict(project))
             return json.dumps(data, indent=2, ensure_ascii=False, sort_keys=True)
     except (ValueError, FileNotFoundError) as e:
-        return json.dumps({"error": str(e)})
+        return _error_json(str(e))
 
 
 @mcp.tool()
@@ -72,9 +84,9 @@ def parse_egp_directory(directory_path: str, output_dir: str | None = None) -> s
     """
     dir_path = Path(directory_path)
     if not dir_path.exists():
-        return json.dumps({"error": f"Directory not found: {directory_path}"})
+        return _error_json(f"Directory not found: {directory_path}")
     if not dir_path.is_dir():
-        return json.dumps({"error": f"Not a directory: {directory_path}"})
+        return _error_json(f"Not a directory: {directory_path}")
 
     try:
         out = Path(output_dir) if output_dir else None
@@ -89,9 +101,10 @@ def parse_egp_directory(directory_path: str, output_dir: str | None = None) -> s
             response["failures"] = [
                 {"file": f.file_path, "error": f.error_message} for f in result.failures
             ]
-        return json.dumps(response, indent=2)
+        redacted_response, _ = redact(response)
+        return json.dumps(redacted_response, indent=2)
     except ValueError as e:
-        return json.dumps({"error": str(e)})
+        return _error_json(str(e))
 
 
 @mcp.tool()
@@ -108,7 +121,7 @@ def get_project_summary(file_path: str) -> str:
     """
     path = Path(file_path)
     if not path.exists():
-        return json.dumps({"error": f"File not found: {file_path}"})
+        return _error_json(f"File not found: {file_path}")
 
     try:
         project = parse_file(path)
@@ -178,9 +191,10 @@ def get_project_summary(file_path: str) -> str:
                 "unprocessed": project.completeness_summary.unprocessed_entries,
             }
 
-        return json.dumps(summary, indent=2, ensure_ascii=False)
+        redacted_summary, _ = redact(summary)
+        return json.dumps(redacted_summary, indent=2, ensure_ascii=False)
     except (ValueError, FileNotFoundError) as e:
-        return json.dumps({"error": str(e)})
+        return _error_json(str(e))
 
 
 @mcp.tool()
@@ -199,7 +213,7 @@ def get_sas_code(file_path: str, element_id: str | None = None) -> str:
     """
     path = Path(file_path)
     if not path.exists():
-        return json.dumps({"error": f"File not found: {file_path}"})
+        return _error_json(f"File not found: {file_path}")
 
     try:
         project = parse_file(path)
@@ -243,7 +257,7 @@ def get_sas_code(file_path: str, element_id: str | None = None) -> str:
                         }
                     )
             if not code_blocks:
-                return json.dumps({"error": f"No code found for element: {element_id}"})
+                return _error_json(f"No code found for element: {element_id}")
         else:
             # Get all code
             for task in project.tasks:
@@ -273,7 +287,7 @@ def get_sas_code(file_path: str, element_id: str | None = None) -> str:
             {"code_blocks": redacted_blocks}, indent=2, ensure_ascii=False
         )
     except (ValueError, FileNotFoundError) as e:
-        return json.dumps({"error": str(e)})
+        return _error_json(str(e))
 
 
 @mcp.tool()
@@ -292,7 +306,7 @@ def get_data_lineage(file_path: str, element_id: str | None = None) -> str:
     """
     path = Path(file_path)
     if not path.exists():
-        return json.dumps({"error": f"File not found: {file_path}"})
+        return _error_json(f"File not found: {file_path}")
 
     try:
         project = parse_file(path)
@@ -330,7 +344,7 @@ def get_data_lineage(file_path: str, element_id: str | None = None) -> str:
             # Trace specific element
             elem_info = element_map.get(element_id)
             if not elem_info:
-                return json.dumps({"error": f"Element not found: {element_id}"})
+                return _error_json(f"Element not found: {element_id}")
 
             inputs = []
             for input_id in elem_info.get("input_ids", []):
@@ -349,15 +363,14 @@ def get_data_lineage(file_path: str, element_id: str | None = None) -> str:
                 if element_id in einfo.get("input_ids", []):
                     dependents.append(einfo)
 
-            return json.dumps(
+            result, _ = redact(
                 {
                     "element": elem_info,
                     "inputs": inputs,
                     "dependents": dependents,
-                },
-                indent=2,
-                ensure_ascii=False,
+                }
             )
+            return json.dumps(result, indent=2, ensure_ascii=False)
         else:
             # Full lineage summary
             lineage = []
@@ -382,9 +395,10 @@ def get_data_lineage(file_path: str, element_id: str | None = None) -> str:
                                 "reads_from": resolved_inputs,
                             }
                         )
-            return json.dumps({"lineage": lineage}, indent=2, ensure_ascii=False)
+            result, _ = redact({"lineage": lineage})
+            return json.dumps(result, indent=2, ensure_ascii=False)
     except (ValueError, FileNotFoundError) as e:
-        return json.dumps({"error": str(e)})
+        return _error_json(str(e))
 
 
 @mcp.tool()
@@ -402,7 +416,7 @@ def get_queries(file_path: str) -> str:
     """
     path = Path(file_path)
     if not path.exists():
-        return json.dumps({"error": f"File not found: {file_path}"})
+        return _error_json(f"File not found: {file_path}")
 
     try:
         project = parse_file(path)
@@ -443,9 +457,10 @@ def get_queries(file_path: str) -> str:
                 }
             queries.append(query_info)
 
-        return json.dumps({"queries": queries}, indent=2, ensure_ascii=False)
+        result, _ = redact({"queries": queries})
+        return json.dumps(result, indent=2, ensure_ascii=False)
     except (ValueError, FileNotFoundError) as e:
-        return json.dumps({"error": str(e)})
+        return _error_json(str(e))
 
 
 def main() -> None:

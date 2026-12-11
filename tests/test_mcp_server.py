@@ -17,6 +17,7 @@ import json
 import os
 import zipfile
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -298,3 +299,138 @@ class TestMain:
         monkeypatch.setattr(mcp_server.mcp, "run", lambda: calls.append(True))
         mcp_server.main()
         assert calls == [True]
+
+
+class TestRedactionUniformAcrossTools:
+    """Credential patterns are redacted on every tool's output, not just some.
+
+    Fakes stand in for parsed projects so each previously-unredacted tool can
+    be shown a planted secret in a metadata field it surfaces.
+    """
+
+    def _project(self, **overrides):
+        base = {
+            "metadata": SimpleNamespace(label="Proj", eg_version="8.1"),
+            "source": SimpleNamespace(file_name="test.egp", file_size_bytes=1),
+            "elements": [],
+            "containers": [],
+            "queries": [],
+            "tasks": [],
+            "shortcuts": [],
+            "data_list": [],
+            "external_files": [],
+            "external_objects": [],
+            "code_elements": [],
+            "log_elements": [],
+            "completeness_summary": None,
+        }
+        base.update(overrides)
+        return SimpleNamespace(**base)
+
+    def test_get_project_summary_redacts(self, egp_path, monkeypatch):
+        fake = self._project(
+            metadata=SimpleNamespace(
+                label="Proj password=planted-secret", eg_version="8.1"
+            ),
+            data_list=[
+                SimpleNamespace(
+                    element=SimpleNamespace(label="ds1"),
+                    data_model=SimpleNamespace(
+                        server="srv password=planted-secret",
+                        table="WORK.T",
+                        member_type="DATA",
+                    ),
+                )
+            ],
+        )
+        monkeypatch.setattr(mcp_server, "parse_file", lambda path: fake)
+
+        out = mcp_server.get_project_summary(egp_path)
+
+        assert "planted-secret" not in out
+        assert "REDACTED" in out
+        assert "WORK.T" in out  # benign metadata survives
+
+    def test_get_data_lineage_redacts(self, egp_path, monkeypatch):
+        fake = self._project(
+            elements=[
+                SimpleNamespace(
+                    id="e1",
+                    label="task password=planted-secret",
+                    type="Task",
+                    input_ids=[],
+                    container=None,
+                )
+            ]
+        )
+        monkeypatch.setattr(mcp_server, "parse_file", lambda path: fake)
+
+        out = mcp_server.get_data_lineage(egp_path, element_id="e1")
+
+        assert "planted-secret" not in out
+        assert "REDACTED" in out
+        assert '"e1"' in out
+
+    def test_get_queries_redacts(self, egp_path, monkeypatch):
+        fake = self._project(
+            queries=[
+                {
+                    "metadata": SimpleNamespace(
+                        label="Q password=planted-secret", id="q1"
+                    ),
+                    "query_model": SimpleNamespace(
+                        input_tables=[
+                            SimpleNamespace(
+                                id="t1",
+                                input_table_name="tbl password=planted-secret",
+                                alias="a1",
+                            )
+                        ],
+                        result_items=[],
+                        join_items=[],
+                        calculations=[],
+                        output_library="WORK",
+                        output_member="OUT",
+                        output_type="TABLE",
+                    ),
+                }
+            ]
+        )
+        monkeypatch.setattr(mcp_server, "parse_file", lambda path: fake)
+
+        out = mcp_server.get_queries(egp_path)
+
+        assert "planted-secret" not in out
+        assert "REDACTED" in out
+        assert "WORK" in out
+
+    def test_parse_egp_directory_redacts_failure_messages(self, tmp_path, monkeypatch):
+        fake = SimpleNamespace(
+            summary=SimpleNamespace(total_files=1, success_count=0, failure_count=1),
+            failures=[
+                SimpleNamespace(
+                    file_path="bad.egp",
+                    error_message="boom password=planted-secret",
+                )
+            ],
+        )
+        monkeypatch.setattr(
+            mcp_server, "parse_directory", lambda path, output_dir=None: fake
+        )
+
+        out = mcp_server.parse_egp_directory(str(tmp_path))
+
+        assert "planted-secret" not in out
+        assert "REDACTED" in out
+        assert "bad.egp" in out  # paths stay
+
+    def test_error_messages_are_scanned_but_paths_stay(self, tmp_path):
+        bad = tmp_path / "password=planted-secret.egp"
+        with zipfile.ZipFile(bad, "w") as zf:
+            zf.writestr("not_project.xml", "irrelevant")
+
+        out = mcp_server.get_queries(str(bad))
+
+        assert "planted-secret" not in out
+        assert "REDACTED" in out
+        assert "password=" in out
