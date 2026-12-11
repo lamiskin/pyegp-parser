@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.8](https://github.com/lamiskin/pyegp-parser/compare/v0.1.7...v0.1.8) (2026-12-11)
+
+
+### Bug Fixes
+
+* attach execution logs and bound archive sizes ([#45](https://github.com/lamiskin/pyegp-parser/issues/45)) ([b63b42f](https://github.com/lamiskin/pyegp-parser/commit/b63b42f0ebdc8941494d788cbd10ae1a3a79298a))
+* cap DNA nesting depth ([#49](https://github.com/lamiskin/pyegp-parser/issues/49)) ([bdbd5a0](https://github.com/lamiskin/pyegp-parser/commit/bdbd5a064a51729989e5c7f616b42b90ea9fd9ac))
+* redact MCP output uniformly and warn about untrusted tool data ([#46](https://github.com/lamiskin/pyegp-parser/issues/46)) ([d4b968d](https://github.com/lamiskin/pyegp-parser/commit/d4b968d2ab118d8ec75e01cb985716287cbb0e3c))
+
+
+### Dependencies
+
+* move jsonschema to dev dependencies ([#50](https://github.com/lamiskin/pyegp-parser/issues/50)) ([4cd41e1](https://github.com/lamiskin/pyegp-parser/commit/4cd41e166d3d4671c67d6dc2c111950d29d64438))
+
+
+### Documentation
+
+* correct fixture wording in README and CONTRIBUTING ([#43](https://github.com/lamiskin/pyegp-parser/issues/43)) ([a149110](https://github.com/lamiskin/pyegp-parser/commit/a149110ae823e6d83871eeba7cd7907d96608085))
+
 ## [0.1.7](https://github.com/lamiskin/pyegp-parser/compare/v0.1.6...v0.1.7) (2026-12-10)
 
 
