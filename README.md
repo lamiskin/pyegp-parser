@@ -214,9 +214,12 @@ uv run ruff format      # format
 
 This library was developed with substantial assistance from AI coding tools. It
 was originally built and validated against a corpus of **real** SAS Enterprise
-Guide `.egp` files during a data-migration project. None of that source data — and
-no files, identifiers, or history derived from it — is included in this repository;
-the test suite runs entirely on synthetic fixtures generated in-memory.
+Guide `.egp` files during a data-migration project. None of that source data is
+included in this repository. The test suite uses synthetic fixtures generated
+in-memory, plus two tracked sanitised real-world fixtures — a genuine EG 8.1 project
+and an EG 7.1 project produced by a third-party 8→7 converter — whose identifiers
+were rewritten before committing and are guarded against reappearing by hash- and
+shape-based tests (see [`tests/fixtures/real_world/README.md`](tests/fixtures/real_world/README.md)).
 
 ## License
 
