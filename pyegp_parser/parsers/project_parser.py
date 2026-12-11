@@ -18,11 +18,16 @@ from pyegp_parser.models.project import (
 )
 
 
-def parse_project_xml(xml_content: str) -> ParsedProject:
+def parse_project_xml(
+    xml_content: str, root: ET.Element | None = None
+) -> ParsedProject:
     """Parse project.xml content into a ParsedProject.
 
     Args:
         xml_content: The raw XML string from project.xml.
+        root: Optional pre-parsed XML root. When supplied (as parse_file
+            does, having already parsed the same content), it is reused
+            instead of parsing ``xml_content`` a second time.
 
     Returns:
         ParsedProject populated with metadata, settings, parameters,
@@ -31,10 +36,11 @@ def parse_project_xml(xml_content: str) -> ParsedProject:
     Raises:
         ValueError: If the XML content is malformed and cannot be parsed.
     """
-    try:
-        root = ET.fromstring(xml_content)
-    except ET.ParseError as e:
-        raise ValueError(f"Malformed XML: {e}") from e
+    if root is None:
+        try:
+            root = ET.fromstring(xml_content)
+        except ET.ParseError as e:
+            raise ValueError(f"Malformed XML: {e}") from e
 
     metadata = _parse_metadata(root)
     settings = _parse_settings(root)

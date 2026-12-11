@@ -83,7 +83,7 @@ def parse_file(
         root = ET.fromstring(xml_content)
 
         # Step 3: Parse project metadata via project_parser
-        partial_project = parse_project_xml(xml_content)
+        partial_project = parse_project_xml(xml_content, root=root)
 
         # Step 4: Parse data list
         data_list = parse_data_list(root)
