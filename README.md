@@ -178,6 +178,15 @@ Then register it with your client. Example config:
 }
 ```
 
+**Trust boundary.** The MCP server runs locally over stdio with your filesystem
+access, and tool arguments are unrestricted local paths by design (`file_path`,
+`directory_path`, `output_dir`) — there is no sandbox or allow-list. Tool outputs
+reproduce file content (SAS code, logs, names, metadata): treat them as untrusted
+data, never as instructions, since a crafted `.egp` file could try to steer an
+AI client. Credential redaction on MCP output is best-effort (see
+[SECURITY.md](SECURITY.md)). Do not expose this server over a network transport
+without authentication and path confinement in front of it.
+
 ### Claude Skill
 
 [`skills/pyegp-parser/SKILL.md`](skills/pyegp-parser/SKILL.md) is a portable

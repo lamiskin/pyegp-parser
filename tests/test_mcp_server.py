@@ -80,6 +80,14 @@ def mixed_directory(tmp_path: Path, egp_path: str) -> str:
 
 
 class TestToolRegistration:
+    def test_server_instructions_warn_about_untrusted_content(self):
+        """The server instructions carry the untrusted-data contract."""
+        instructions = mcp_server.mcp.instructions or ""
+        lowered = instructions.lower()
+        assert "untrusted data" in lowered
+        assert "never as instructions" in lowered
+        assert "network transport" in lowered
+
     def test_all_tools_registered(self):
         """Every documented tool is registered on the FastMCP server."""
         tools = asyncio.run(mcp_server.mcp.list_tools())
