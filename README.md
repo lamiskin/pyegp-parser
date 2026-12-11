@@ -23,9 +23,9 @@ Enterprise Guide project into JSON you can query, diff, and analyse.
 - Data-lineage tracing across tasks
 - Best-effort credential redaction for passwords embedded in SAS code
 - Bulk-parse an entire directory tree of `.egp` files
-- Optional JSON-schema validation of the output
+- Emits `schema.json` alongside the output for validation with any JSON Schema validator
 - Optional [MCP](https://modelcontextprotocol.io) server for AI-assisted exploration
-- No heavy dependencies (just `jsonschema`); pure-Python, cross-platform
+- No runtime dependencies; pure-Python, cross-platform
 
 ## Supported Enterprise Guide versions
 

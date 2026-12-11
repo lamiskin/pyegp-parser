@@ -15,9 +15,9 @@ SAS Enterprise Guide project into JSON you can query, diff, and analyse.
 - Extracts embedded SAS code, execution logs, and ODS output references
 - Data-lineage tracing across tasks
 - Bulk-parse an entire directory tree of `.egp` files
-- Optional JSON-schema validation of the output
+- Emits `schema.json` alongside the output for validation with any JSON Schema validator
 - Optional [MCP server](ai-integration.md) for AI-assisted exploration
-- No heavy dependencies (just `jsonschema`); pure-Python, cross-platform
+- No runtime dependencies; pure-Python, cross-platform
 
 ## Supported Enterprise Guide versions
 

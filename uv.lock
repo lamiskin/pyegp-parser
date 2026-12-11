@@ -1325,9 +1325,6 @@ wheels = [
 [[package]]
 name = "pyegp-parser"
 source = { editable = "." }
-dependencies = [
-    { name = "jsonschema" },
-]
 
 [package.optional-dependencies]
 mcp = [
@@ -1337,6 +1334,7 @@ mcp = [
 [package.dev-dependencies]
 dev = [
     { name = "hypothesis" },
+    { name = "jsonschema" },
     { name = "mypy" },
     { name = "pre-commit" },
     { name = "pytest" },
@@ -1349,15 +1347,13 @@ docs = [
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "jsonschema" },
-    { name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.0.0" },
-]
+requires-dist = [{ name = "mcp", marker = "extra == 'mcp'", specifier = ">=2.0.0" }]
 provides-extras = ["mcp"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "hypothesis", specifier = ">=6.0" },
+    { name = "jsonschema" },
     { name = "mypy", specifier = ">=1.11" },
     { name = "pre-commit", specifier = ">=3.0" },
     { name = "pytest", specifier = ">=7.0" },

@@ -37,9 +37,7 @@ classifiers = [
     "Topic :: Text Processing :: Markup :: XML",
     "Typing :: Typed",
 ]
-dependencies = [
-    "jsonschema",
-]
+dependencies = []
 
 [project.optional-dependencies]
 mcp = [
@@ -61,6 +59,7 @@ Changelog = "https://github.com/lamiskin/pyegp-parser/blob/main/CHANGELOG.md"
 [dependency-groups]
 docs = ["mkdocs-material>=9.5"]
 dev = [
+    "jsonschema",
     "pytest>=7.0",
     "pytest-cov>=4.0",
     "pytest-xdist>=3.0",
