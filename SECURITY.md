@@ -56,7 +56,7 @@ Treat that as a convenience, not a security boundary:
 - Column and macro-variable *names* containing "password" are deliberately left
   intact, because they are schema metadata rather than secrets.
 
-### MCP server trust boundary
+### MCP server
 
 The optional MCP server (`pyegp-parser-mcp`) runs locally over stdio as a
 subprocess of your MCP client, with that client's filesystem access. Its tools

@@ -59,7 +59,7 @@ Changelog = "https://github.com/lamiskin/pyegp-parser/blob/main/CHANGELOG.md"
 [dependency-groups]
 docs = ["mkdocs-material>=9.5"]
 dev = [
-    "jsonschema",
+    "jsonschema>=4.23",
     "pytest>=7.0",
     "pytest-cov>=4.0",
     "pytest-xdist>=3.0",
@@ -132,6 +132,10 @@ files = ["pyegp_parser"]
 warn_redundant_casts = true
 warn_unused_ignores = true
 no_implicit_optional = true
+# The package advertises `Typing :: Typed`, so every function it ships is
+# annotated. Full --strict is not yet reachable (generics in the MCP layer).
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
 
 [[tool.mypy.overrides]]
 module = ["mcp.*", "jsonschema.*"]

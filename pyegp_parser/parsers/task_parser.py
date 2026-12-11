@@ -11,6 +11,7 @@ import logging
 import xml.etree.ElementTree as ET
 from typing import Any
 
+from ..archive import ArchiveInventory
 from ..models.base import ElementMetadata
 from ..models.tasks import (
     AppendTaskElement,
@@ -42,7 +43,7 @@ def _element_dir(element_id: str, element_type: str) -> str:
 def parse_import_task(
     element_node: ET.Element,
     metadata: ElementMetadata,
-    archive=None,
+    archive: ArchiveInventory | None = None,
 ) -> ImportTaskElement:
     """Parse an ImportTask element.
 
@@ -177,7 +178,7 @@ def _get_child_int(parent: ET.Element, tag: str) -> int | None:
 def parse_code_task(
     element_node: ET.Element,
     metadata: ElementMetadata,
-    archive=None,
+    archive: ArchiveInventory | None = None,
 ) -> CodeTaskElement:
     """Parse a CodeTask element.
 
@@ -219,7 +220,7 @@ def parse_code_task(
 def parse_eg_task(
     element_node: ET.Element,
     metadata: ElementMetadata,
-    archive=None,
+    archive: ArchiveInventory | None = None,
 ) -> EGTaskElement:
     """Parse an EGTask element.
 

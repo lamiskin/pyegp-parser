@@ -4,7 +4,10 @@ import datetime
 import logging
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from .archive import ArchiveInventory
 
 from .models.bulk import BulkResult
 from .models.log_code import LogElement
@@ -292,7 +295,7 @@ def parse_file(
         inventory.close()
 
 
-def _read_project_xml(inventory) -> str:
+def _read_project_xml(inventory: "ArchiveInventory") -> str:
     """Read project.xml from the archive, handling UTF-8, UTF-16, and BOM encodings.
 
     Tries UTF-8 first, then falls back to UTF-16 and UTF-8-sig (BOM) if needed.
