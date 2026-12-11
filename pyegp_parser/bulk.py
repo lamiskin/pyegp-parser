@@ -7,9 +7,11 @@ per-file JSON outputs preserving subdirectory structure.
 Requirements: 19.1, 19.2, 19.3, 19.4, 19.5, 19.6, 19.7
 """
 
+from collections.abc import Callable
 from pathlib import Path
 
 from .models.bulk import BulkFileFailure, BulkFileSuccess, BulkResult, BulkSummary
+from .models.project import ParsedProject
 
 
 def discover_egp_files(directory: Path) -> list[Path]:
@@ -34,7 +36,7 @@ def discover_egp_files(directory: Path) -> list[Path]:
     return egp_files
 
 
-def _get_parse_file():
+def _get_parse_file() -> Callable[..., ParsedProject]:
     """Lazy import of parse_file to avoid circular dependencies."""
     import pyegp_parser
 
