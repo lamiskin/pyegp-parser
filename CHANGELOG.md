@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0](https://github.com/lamiskin/pyegp-parser/compare/v0.1.8...v0.2.0) (2026-12-11)
+
+
+### Features
+
+* add python -m entry point; docs: correct schema claims ([#52](https://github.com/lamiskin/pyegp-parser/issues/52)) ([09acb7f](https://github.com/lamiskin/pyegp-parser/commit/09acb7f49098a0f588e07bd27f43f9459de79eec))
+
 ## [0.1.8](https://github.com/lamiskin/pyegp-parser/compare/v0.1.7...v0.1.8) (2026-12-11)
 
 
