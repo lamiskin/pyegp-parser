@@ -41,6 +41,16 @@ jobs:
           python-version: "3.12"
           enable-cache: true
       - run: uv build
+      - name: Fail if artifact version != tag
+        run: |
+          expected="${GITHUB_REF_NAME#v}"
+          wheel=$(ls dist/*.whl)
+          actual=$(basename "$wheel" | sed -E 's/^pyegp_parser-([^-]+)-.*/\1/')
+          if [ "$actual" != "$expected" ]; then
+            echo "::error::built wheel version $actual does not match tag $expected ($GITHUB_REF_NAME)"
+            exit 1
+          fi
+          echo "wheel version $actual matches tag $GITHUB_REF_NAME"
       - name: Validate distribution metadata
         run: uvx twine check --strict dist/*
       - name: Smoke-test the built wheel
