@@ -26,9 +26,11 @@ All of the above run in CI on every pull request across Python 3.11–3.15.
 
 ## Guidelines
 
-- **Never commit real or confidential `.egp` data.** The test suite generates all
-  input in-memory. Integration tests that need real files skip automatically when
-  none are present — keep it that way.
+- **Never commit real or confidential `.egp` data.** Most tests generate their
+  input in-memory. The exceptions are the two sanitised real-world fixtures in
+  `tests/fixtures/real_world/`: public upstream samples with identifiers rewritten
+  before committing and guard tests against leaks (see that directory's README) —
+  do not add real project files beyond that sanitised set.
 - Add or update tests for any behaviour change.
 - Keep public APIs typed (the package ships `py.typed`).
 - Do not bump versions or edit `CHANGELOG.md` by hand — release-please owns
