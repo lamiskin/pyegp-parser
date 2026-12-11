@@ -27,7 +27,7 @@ With the optional MCP server:
 pip install "pyegp-parser[mcp]"
 ```
 
-Requires Python 3.11+. No runtime dependencies. The parser emits a `schema.json` alongside its output, checkable with any JSON Schema validator (for example `pip install jsonschema`).
+Requires Python 3.11+. No runtime dependencies. A JSON Schema generator (`pyegp_parser.schema_generator.generate_schema`) writes `schema.json` files checkable with any JSON Schema validator (for example `pip install jsonschema`).
 
 For development:
 

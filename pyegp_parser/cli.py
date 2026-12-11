@@ -40,7 +40,7 @@ def create_parser() -> argparse.ArgumentParser:
         "--output-dir",
         type=str,
         default=None,
-        help="Output directory for project.json and schema.json (default: same directory as input file)",
+        help="Output directory for project.json (default: same directory as input file)",
     )
 
     # bulk subcommand: directory mode
