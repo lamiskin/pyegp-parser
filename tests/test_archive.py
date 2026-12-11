@@ -253,3 +253,100 @@ class TestOpenArchive:
         )
         with pytest.raises(Exception):  # FrozenInstanceError
             entry.path = "other.xml"  # type: ignore
+
+
+# ---------------------------------------------------------------------------
+# Resource-cap tests (archive size/entry limits)
+# ---------------------------------------------------------------------------
+
+
+class TestArchiveLimits:
+    """open_archive and limited reads enforce the module-level caps."""
+
+    _MINIMAL = b"<ProjectCollection/>"
+
+    def test_too_many_entries_rejected(self, tmp_path, monkeypatch):
+        from pyegp_parser import archive as archive_module
+
+        monkeypatch.setattr(archive_module, "MAX_ARCHIVE_ENTRIES", 3)
+        zip_path = _create_zip(
+            tmp_path,
+            {
+                "project.xml": self._MINIMAL,
+                "a.txt": b"a",
+                "b.txt": b"b",
+                "c.txt": b"c",
+                "d.txt": b"d",
+            },
+        )
+
+        with pytest.raises(ValueError, match="too many entries"):
+            open_archive(zip_path)
+
+    def test_oversized_entry_declared_rejected(self, tmp_path, monkeypatch):
+        from pyegp_parser import archive as archive_module
+
+        monkeypatch.setattr(archive_module, "MAX_ENTRY_UNCOMPRESSED_BYTES", 10)
+        zip_path = _create_zip(
+            tmp_path,
+            {
+                "project.xml": self._MINIMAL,
+                "big.bin": b"x" * 100,
+            },
+        )
+
+        with pytest.raises(ValueError, match="too large"):
+            open_archive(zip_path)
+
+    def test_total_uncompressed_size_rejected(self, tmp_path, monkeypatch):
+        from pyegp_parser import archive as archive_module
+
+        monkeypatch.setattr(archive_module, "MAX_TOTAL_UNCOMPRESSED_BYTES", 50)
+        zip_path = _create_zip(
+            tmp_path,
+            {
+                "project.xml": self._MINIMAL,
+                "a.bin": b"a" * 40,
+                "b.bin": b"b" * 40,
+            },
+        )
+
+        with pytest.raises(ValueError, match="uncompressed size is too large"):
+            open_archive(zip_path)
+
+    def test_limited_read_rejects_after_open(self, tmp_path, monkeypatch):
+        """The read guard applies even when the cap drops after open_archive.
+
+        This stands in for a header that under-reports the real size: the
+        declared-size check at open time cannot be trusted alone.
+        """
+        from pyegp_parser import archive as archive_module
+
+        zip_path = _create_zip(
+            tmp_path,
+            {
+                "project.xml": self._MINIMAL,
+                "data.bin": b"x" * 100,
+            },
+        )
+        inventory = open_archive(zip_path)
+        try:
+            monkeypatch.setattr(archive_module, "MAX_ENTRY_UNCOMPRESSED_BYTES", 10)
+            with pytest.raises(ValueError, match="too large"):
+                inventory.get_bytes("data.bin")
+            with pytest.raises(ValueError, match="too large"):
+                inventory.get_content("data.bin")
+        finally:
+            inventory.close()
+
+    def test_legit_fixtures_still_parse(self):
+        """Tracked real-world fixtures remain well under the default caps."""
+        from pyegp_parser import parse_file
+
+        from .fixtures_real_world import EG71_PROJECT, EG81_PROJECT
+
+        for fixture in (EG81_PROJECT, EG71_PROJECT):
+            project = parse_file(fixture)
+            assert project.elements
+            assert project.source is not None
+            assert project.source.total_zip_entries > 0

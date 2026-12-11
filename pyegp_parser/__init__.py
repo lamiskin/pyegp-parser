@@ -83,7 +83,7 @@ def parse_file(
         root = ET.fromstring(xml_content)
 
         # Step 3: Parse project metadata via project_parser
-        partial_project = parse_project_xml(xml_content)
+        partial_project = parse_project_xml(xml_content, root=root)
 
         # Step 4: Parse data list
         data_list = parse_data_list(root)
@@ -184,11 +184,11 @@ def parse_file(
                         ProcessFlowContainer(metadata=elem.metadata, dag=None)
                     )
 
-        # Step 8: Extract execution logs. NOTE: extraction is invoked to validate
-        # the log entries (and mark them processed below), but the returned logs
-        # are not currently attached to the ParsedProject.
+        # Step 8: Extract execution logs and attach them to the project,
+        # keyed by log element ID (see extract_execution_logs).
+        execution_logs: dict[str, str] = {}
         try:
-            extract_execution_logs(inventory)
+            execution_logs = extract_execution_logs(inventory)
             # Mark log paths as processed
             from .archive import EntryCategory
 
@@ -279,6 +279,7 @@ def parse_file(
             log_elements=log_elements_list,
             code_elements=code_elements_list,
             external_objects=external_objects,
+            execution_logs=execution_logs,
         )
 
         # Step 14: Write output if output_dir is specified (Req 15.6)

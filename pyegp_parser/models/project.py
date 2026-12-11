@@ -215,6 +215,7 @@ class ParsedProject:
         log_elements: LogElement objects from Log elements.
         code_elements: CodeElement objects from Code elements.
         external_objects: Parsed External_Objects entries.
+        execution_logs: Execution log contents keyed by log element ID.
     """
 
     schema_version: str = "1.0.0"
@@ -242,3 +243,4 @@ class ParsedProject:
     log_elements: list = field(default_factory=list)
     code_elements: list = field(default_factory=list)
     external_objects: list = field(default_factory=list)
+    execution_logs: dict[str, str] = field(default_factory=dict)

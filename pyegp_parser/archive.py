@@ -5,6 +5,15 @@ from enum import Enum
 from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
+# Resource caps for untrusted .egp archives (see open_archive). The tracked
+# corpus in tests/fixtures/real_world tops out at 40 entries, a 177 KiB
+# largest entry, and 189 KiB total uncompressed size, so these limits leave
+# orders of magnitude of headroom while bounding memory use when parsing
+# hostile archives. They are module globals so tests can monkeypatch them.
+MAX_ARCHIVE_ENTRIES = 10_000
+MAX_ENTRY_UNCOMPRESSED_BYTES = 100 * 1024 * 1024  # 100 MiB per entry
+MAX_TOTAL_UNCOMPRESSED_BYTES = 256 * 1024 * 1024  # 256 MiB total uncompressed
+
 
 class EntryCategory(Enum):
     """Classification categories for ZIP archive entries."""
@@ -46,7 +55,7 @@ class ArchiveInventory:
         Returns:
             Decoded text content of the entry.
         """
-        return self.zip_file.read(path).decode(encoding)
+        return self._read_entry_limited(path).decode(encoding)
 
     def get_bytes(self, path: str) -> bytes:
         """Read raw bytes from the archive.
@@ -57,7 +66,23 @@ class ArchiveInventory:
         Returns:
             Raw bytes of the entry.
         """
-        return self.zip_file.read(path)
+        return self._read_entry_limited(path)
+
+    def _read_entry_limited(self, path: str) -> bytes:
+        """Read one entry, refusing to materialise more than the per-entry cap.
+
+        Reads at most ``MAX_ENTRY_UNCOMPRESSED_BYTES + 1`` bytes so a header
+        that under-reports the real uncompressed size cannot bypass the cap
+        enforced in :func:`open_archive`.
+        """
+        with self.zip_file.open(path) as fh:
+            data = fh.read(MAX_ENTRY_UNCOMPRESSED_BYTES + 1)
+        if len(data) > MAX_ENTRY_UNCOMPRESSED_BYTES:
+            raise ValueError(
+                f"Archive entry {path!r} is too large: exceeds "
+                f"{MAX_ENTRY_UNCOMPRESSED_BYTES} byte limit"
+            )
+        return data
 
     def close(self) -> None:
         """Close the underlying ZIP file."""
@@ -90,11 +115,35 @@ def open_archive(egp_path: Path) -> ArchiveInventory:
     except BadZipFile as e:
         raise ValueError(f"Not a valid EGP archive (invalid ZIP): {path}") from e
 
+    infos = zf.infolist()
+
+    # Enforce resource caps on the declared metadata before reading anything.
+    if len(infos) > MAX_ARCHIVE_ENTRIES:
+        zf.close()
+        raise ValueError(
+            f"Archive has too many entries: {len(infos)} > {MAX_ARCHIVE_ENTRIES}"
+        )
+    total_uncompressed = 0
+    for info in infos:
+        if info.file_size > MAX_ENTRY_UNCOMPRESSED_BYTES:
+            zf.close()
+            raise ValueError(
+                f"Archive entry {info.filename!r} is too large: "
+                f"{info.file_size} bytes > {MAX_ENTRY_UNCOMPRESSED_BYTES} byte limit"
+            )
+        total_uncompressed += info.file_size
+    if total_uncompressed > MAX_TOTAL_UNCOMPRESSED_BYTES:
+        zf.close()
+        raise ValueError(
+            f"Archive uncompressed size is too large: {total_uncompressed} bytes "
+            f"> {MAX_TOTAL_UNCOMPRESSED_BYTES} byte limit"
+        )
+
     # Enumerate and classify all entries
     entries: list[ArchiveEntry] = []
     has_project_xml = False
 
-    for info in zf.infolist():
+    for info in infos:
         category = classify_entry(info.filename)
         if category == EntryCategory.PROJECT_XML:
             has_project_xml = True

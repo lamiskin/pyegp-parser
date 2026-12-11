@@ -4,6 +4,7 @@ Validates Requirements 12.1 through 12.5.
 """
 
 import xml.etree.ElementTree as ET
+from pathlib import Path
 from unittest.mock import MagicMock
 
 import pytest
@@ -332,3 +333,122 @@ class TestExtractProjectLog:
         assert result.enabled is False
         assert result.written_to is False
         assert result.content is None
+
+
+# ---------------------------------------------------------------------------
+# Execution logs attached to ParsedProject (parse_file wiring)
+# ---------------------------------------------------------------------------
+
+_MINIMAL_PROJECT_XML = """\
+<?xml version="1.0" encoding="utf-8"?>
+<ProjectCollection EGVersion="8.1" Type="SAS.EG.ProjectElements.Project">
+  <Elements>
+    <Element Type="SAS.EG.ProjectElements.ProcessFlowContainer"
+             Label="My Project"
+             ID="abc-123"/>
+  </Elements>
+</ProjectCollection>
+"""
+
+_LOG_CONTENT = (
+    "NOTE: step ran.\nlibname dw oracle password=planted-secret-123 path=prod;\n"
+)
+
+
+def _write_egp(tmp_path, entries: dict[str, str]) -> Path:
+    """Write a minimal .egp ZIP from string entries and return its path."""
+    import zipfile
+
+    egp_path = tmp_path / "sample.egp"
+    with zipfile.ZipFile(egp_path, "w") as zf:
+        for name, content in entries.items():
+            zf.writestr(name, content)
+    return egp_path
+
+
+class TestExecutionLogsAttached:
+    """parse_file attaches execution logs to the project (not discarded)."""
+
+    def test_execution_logs_exposed_on_model(self, tmp_path):
+        from pyegp_parser import parse_file
+
+        egp_path = _write_egp(
+            tmp_path,
+            {
+                "project.xml": _MINIMAL_PROJECT_XML,
+                "CodeTask-A1/Log-L1/result.log": _LOG_CONTENT,
+            },
+        )
+
+        project = parse_file(egp_path)
+
+        assert project.execution_logs == {"L1": _LOG_CONTENT}
+
+    def test_no_execution_logs_defaults_to_empty_dict(self, tmp_path):
+        from pyegp_parser import parse_file
+
+        egp_path = _write_egp(tmp_path, {"project.xml": _MINIMAL_PROJECT_XML})
+
+        project = parse_file(egp_path)
+
+        assert project.execution_logs == {}
+
+    def test_serialize_project_redacts_execution_log_secrets(self, tmp_path):
+        """Written JSON redacts credentials in execution logs (like project_log)."""
+        from pyegp_parser import parse_file
+        from pyegp_parser.serializer import serialize_project, to_dict
+
+        egp_path = _write_egp(
+            tmp_path,
+            {
+                "project.xml": _MINIMAL_PROJECT_XML,
+                "CodeTask-A1/Log-L1/result.log": _LOG_CONTENT,
+            },
+        )
+        project = parse_file(egp_path)
+
+        # Model and to_dict() carry the raw content (matching project_log
+        # semantics: to_dict is a pure serializer, redaction happens on write).
+        assert project.execution_logs["L1"] == _LOG_CONTENT
+        assert "planted-secret-123" in to_dict(project)["execution_logs"]["L1"]
+
+        out_dir = tmp_path / "out"
+        written = serialize_project(project, out_dir)
+        on_disk = (out_dir / "project.json").read_text(encoding="utf-8")
+
+        assert written == on_disk
+        assert "planted-secret-123" not in on_disk
+        assert "[SENSITIVE - REDACTED]" in on_disk
+
+    def test_execution_logs_round_trip_and_old_json_loads(self, tmp_path):
+        """execution_logs survives to_dict/from_dict; old JSON without it loads."""
+        from pyegp_parser import parse_file
+        from pyegp_parser.serializer import from_dict, to_dict
+
+        egp_path = _write_egp(
+            tmp_path,
+            {
+                "project.xml": _MINIMAL_PROJECT_XML,
+                "CodeTask-A1/Log-L1/result.log": _LOG_CONTENT,
+            },
+        )
+        project = parse_file(egp_path)
+
+        rebuilt = from_dict(to_dict(project))
+        assert rebuilt.execution_logs == {"L1": _LOG_CONTENT}
+
+        legacy = to_dict(project)
+        del legacy["execution_logs"]
+        rebuilt_legacy = from_dict(legacy)
+        assert rebuilt_legacy.execution_logs == {}
+
+    def test_real_world_fixture_execution_logs_attached(self):
+        """The tracked EG 8.1 fixture's execution logs are exposed on the model."""
+        from pyegp_parser import parse_file
+
+        from .fixtures_real_world import EG81_PROJECT
+
+        project = parse_file(EG81_PROJECT)
+
+        assert project.execution_logs
+        assert all(isinstance(v, str) and v for v in project.execution_logs.values())
