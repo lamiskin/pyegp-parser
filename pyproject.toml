@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "pyegp-parser"
-version = "0.1.7"
+dynamic = ["version"]
 description = "Parse SAS Enterprise Guide .egp project files into structured JSON"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -69,6 +69,12 @@ dev = [
     "mypy>=1.11",
     "pre-commit>=3.0",
 ]
+
+[tool.uv]
+cache-keys = [{file = "pyproject.toml"}, {file = "pyegp_parser/__init__.py"}]
+
+[tool.setuptools.dynamic]
+version = {attr = "pyegp_parser.__version__"}
 
 [tool.setuptools.packages.find]
 include = ["pyegp_parser*"]
