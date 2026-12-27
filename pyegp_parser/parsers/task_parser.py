@@ -20,6 +20,7 @@ from ..models.tasks import (
     ExportTaskElement,
     ImportTaskElement,
 )
+from ..xml_depth import check_xml_depth
 from .query_parser import parse_submitable_element
 
 logger = logging.getLogger(__name__)
@@ -385,7 +386,7 @@ def _parse_task_config_xml(xml_content: str, element_id: str, task_type: str) ->
         Dict representation of the parsed XML.
 
     Raises:
-        ValueError: If the XML is malformed or unreadable.
+        ValueError: If the XML is malformed, unreadable or nested too deeply.
     """
     try:
         root = ET.fromstring(xml_content)
@@ -394,6 +395,7 @@ def _parse_task_config_xml(xml_content: str, element_id: str, task_type: str) ->
             f"{task_type} '{element_id}': Task_Config XML is malformed: {e}"
         ) from e
 
+    check_xml_depth(root, label=f"{task_type} '{element_id}': Task_Config XML")
     return _element_to_dict(root)
 
 

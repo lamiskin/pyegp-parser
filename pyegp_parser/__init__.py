@@ -69,6 +69,7 @@ def parse_file(
     )
     from .serializer import serialize_project
     from .validator import validate_completeness
+    from .xml_depth import check_xml_depth
 
     path = Path(egp_path).resolve()
 
@@ -84,6 +85,7 @@ def parse_file(
 
         # Parse the XML root for sub-parsers that need it
         root = ET.fromstring(xml_content)
+        check_xml_depth(root, label="project.xml")
 
         # Step 3: Parse project metadata via project_parser
         partial_project = parse_project_xml(xml_content, root=root)
