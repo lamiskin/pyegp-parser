@@ -42,6 +42,8 @@ jobs:
           enable-cache: true
       - run: uv build
       - name: Fail if artifact version != tag
+        # Manual dry runs start from a branch, so there is no tag to compare.
+        if: github.event_name == 'release'
         run: |
           expected="${GITHUB_REF_NAME#v}"
           wheel=$(ls dist/*.whl)
