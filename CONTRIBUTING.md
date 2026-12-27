@@ -38,9 +38,20 @@ All of the above run in CI on every pull request across Python 3.11–3.15.
 
 ## Commit messages
 
-This project uses [Conventional Commits](https://www.conventionalcommits.org/)
-(e.g. `feat:`, `fix:`, `docs:`, `ci:`) so releases and the changelog can be
-generated automatically.
+This project uses [Conventional Commits](https://www.conventionalcommits.org/).
+Release automation reads them, so the prefix determines the version bump:
+
+| Prefix | Effect |
+|---|---|
+| `fix:` | patch release |
+| `feat:` | minor release |
+| `feat!:` or `BREAKING CHANGE:` | major release |
+| `deps:`, `docs:`, `perf:`, `revert:` | patch release |
+| `ci:`, `test:`, `chore:`, `refactor:`, `style:`, `build:` | no release |
+
+Dependency updates that only touch `uv.lock` use `chore:`, because the lock file
+is not part of the published package. Use `fix(deps):` when you change a runtime
+constraint in `pyproject.toml`, since that does reach users.
 
 ## Releases
 
@@ -54,19 +65,11 @@ that environment gate is approved and the publish job succeeds. No manual
 package upload is needed. Pre-releases publish to TestPyPI through the
 `testpypi` environment.
 
-### Bootstrapping the first release (maintainers)
+### Dry run (maintainers)
 
-release-please treats `.release-please-manifest.json` as the last *released*
-version, so it will only ever propose versions **after** it. The version
-currently recorded there has to be tagged and released by hand once, or it never
-reaches PyPI:
-
-```bash
-git tag -a v0.1.0 -m "pyegp-parser 0.1.0" && git push origin v0.1.0
-gh release create v0.1.0 --notes-from-tag
-```
-
-Before that, dry-run the whole pipeline without touching real PyPI: run the
-**Publish** workflow manually (`workflow_dispatch`) with target `testpypi`. It
-builds, validates the metadata, smoke-tests the wheel, and publishes to TestPyPI
-only — the PyPI job is unreachable from that trigger.
+To test the pipeline without touching real PyPI, run the **Publish** workflow
+manually (`workflow_dispatch`) with target `testpypi`. It builds, validates the
+metadata, smoke-tests the wheel, and publishes to TestPyPI once the `testpypi`
+environment is approved. The PyPI job is unreachable from that trigger. An index
+never accepts the same version twice, so the upload fails if that version is
+already on TestPyPI.
