@@ -18,8 +18,9 @@ retrieved 2026-07-27.
 > only public source of genuine `.egp` files found — a survey of 54 SAS-related
 > repositories turned up no other candidates, and because `.egp` files are ZIP
 > archives GitHub's code search never indexes them. These fixtures are included
-> as test data on that basis; if the absence of an upstream licence is a concern,
-> remove this directory and `test_real_world.py` will skip.
+> as test data on that basis. Nothing skips when they are missing: to remove this
+> directory, also remove or adapt every test that uses
+> `tests/fixtures_real_world.py`, or those tests will fail.
 
 `eg81_process_flows.egp` contains a `.git/` directory captured inside the
 archive by its author. It was checked and holds only default `git init` scaffolding
