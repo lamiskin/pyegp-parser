@@ -14,5 +14,6 @@
 - [ ] `uv run ruff check` and `uv run ruff format --check` pass
 - [ ] `uv run mypy` passes
 - [ ] Added/updated tests for the change
-- [ ] Updated `CHANGELOG.md` under `[Unreleased]` (if user-facing)
+- [ ] Commits follow [Conventional Commits](https://www.conventionalcommits.org/);
+      `CHANGELOG.md` is left alone (release-please generates it)
 - [ ] No real/confidential `.egp` data included in code, tests, or fixtures
