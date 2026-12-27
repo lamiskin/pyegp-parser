@@ -26,7 +26,14 @@ if os.environ.get("REQUIRE_MCP_EXTRA") == "1":
 else:
     pytest.importorskip("mcp", reason="the 'mcp' optional extra is not installed")
 
-from pyegp_parser import mcp_server
+from pyegp_parser import mcp_server, parse_file
+from pyegp_parser.models.tasks import (
+    AppendTaskElement,
+    CodeTaskElement,
+    EGTaskElement,
+    ExportTaskElement,
+    ImportTaskElement,
+)
 
 from .fixtures_real_world import EG81_PROJECT
 
@@ -181,6 +188,21 @@ class TestGetProjectSummary:
             "unprocessed": 10,
         }
 
+    def test_counts_only_import_tasks_as_import_tasks(self, egp_path, monkeypatch):
+        """Other task types share some of ImportTaskElement's fields."""
+        project = parse_file(egp_path)
+        project.tasks = [
+            ImportTaskElement(),
+            CodeTaskElement(),
+            EGTaskElement(),
+            ExportTaskElement(),
+            AppendTaskElement(),
+        ]
+        monkeypatch.setattr(mcp_server, "parse_file", lambda path: project)
+        counts = json.loads(mcp_server.get_project_summary(egp_path))["counts"]
+        assert counts["import_tasks"] == 1
+        assert counts["code_tasks"] == 1
+
 
 class TestGetSasCode:
     def test_empty_project_has_no_code(self, egp_path):
@@ -283,6 +305,8 @@ class TestGetDataLineage:
         )
         assert len(data["inputs"]) == 1
         assert data["inputs"][0]["id"] == "CodeTask-cRIArx6TeBFFoe9Z"
+        assert data["inputs"][0]["type"] == "element"
+        assert data["inputs"][0]["element_type"].endswith("CodeTask")
 
 
 class TestGetQueries:
