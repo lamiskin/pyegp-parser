@@ -14,27 +14,14 @@ from dataclasses import dataclass
 from html import unescape
 from typing import Optional, overload
 
+from ..xml_depth import check_xml_depth
+
 # Nesting caps for hostile DNA payloads. Real ParentDNA chains in the
 # tracked fixture corpus are at most 1 level deep; these limits leave ample
 # headroom while keeping recursive decoding (and the ET.tostring
 # re-serialisation of inline children) bounded.
 MAX_DNA_DEPTH = 32
 MAX_DNA_ELEMENT_DEPTH = 128
-
-
-def _check_element_depth(root: ET.Element) -> None:
-    """Raise ValueError if the element tree exceeds MAX_DNA_ELEMENT_DEPTH.
-
-    Iterative walk (no recursion), counting the root as depth 1.
-    """
-    stack: list[tuple[ET.Element, int]] = [(root, 1)]
-    while stack:
-        elem, depth = stack.pop()
-        if depth > MAX_DNA_ELEMENT_DEPTH:
-            raise ValueError(
-                f"DNA XML element nesting exceeds {MAX_DNA_ELEMENT_DEPTH} levels"
-            )
-        stack.extend((child, depth + 1) for child in elem)
 
 
 @dataclass
@@ -105,7 +92,7 @@ def decode_dna(xml_text: str, *, _level: int = 0) -> DNADescriptor:
     if _level > MAX_DNA_DEPTH:
         raise ValueError(f"DNA ParentDNA nesting exceeds {MAX_DNA_DEPTH} levels")
     root = _parse_dna_xml(xml_text)
-    _check_element_depth(root)
+    check_xml_depth(root, MAX_DNA_ELEMENT_DEPTH, "DNA XML")
 
     parent_dna = None
     parent_dna_elem = root.find("ParentDNA")
@@ -177,7 +164,7 @@ def _extract_parent_dna(
     children = list(parent_dna_elem)
     if children:
         # Bound the subtree before re-serialising it back to a string.
-        _check_element_depth(children[0])
+        check_xml_depth(children[0], MAX_DNA_ELEMENT_DEPTH, "DNA XML")
         child_xml = ET.tostring(children[0], encoding="unicode")
         return decode_dna(child_xml, _level=_level + 1)
 
