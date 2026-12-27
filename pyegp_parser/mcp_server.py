@@ -12,6 +12,7 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 
 from pyegp_parser import parse_directory, parse_file
+from pyegp_parser.models.tasks import ImportTaskElement
 from pyegp_parser.redaction import redact
 from pyegp_parser.serializer import to_dict
 
@@ -149,10 +150,7 @@ def get_project_summary(file_path: str) -> str:
                     1 for t in project.tasks if hasattr(t, "code_content")
                 ),
                 "import_tasks": sum(
-                    1
-                    for t in project.tasks
-                    if hasattr(t, "task_config")
-                    and hasattr(t, "eg_task_clsid") is False
+                    1 for t in project.tasks if isinstance(t, ImportTaskElement)
                 ),
                 "shortcuts": len(project.shortcuts),
                 "data_items": len(project.data_list),
@@ -364,7 +362,10 @@ def get_data_lineage(file_path: str, element_id: str | None = None) -> str:
                         {"type": "data", "id": input_id, **data_map[input_id]}
                     )
                 elif input_id in element_map:
-                    inputs.append({"type": "element", **element_map[input_id]})
+                    source = element_map[input_id]
+                    inputs.append(
+                        {**source, "type": "element", "element_type": source["type"]}
+                    )
 
             # Find what depends on this element
             dependents = []
