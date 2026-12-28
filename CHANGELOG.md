@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres
 to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.1](https://github.com/lamiskin/pyegp-parser/compare/v0.2.0...v0.2.1) (2026-12-28)
+
+
+### Bug Fixes
+
+* **deps:** require mcp&gt;=2.2.0 for the mcp extra ([#65](https://github.com/lamiskin/pyegp-parser/issues/65)) ([74b0a4b](https://github.com/lamiskin/pyegp-parser/commit/74b0a4b3077fd3889a63802522a3cef4bfd12d8b))
+* **mcp:** count import tasks correctly and label lineage element inputs ([#63](https://github.com/lamiskin/pyegp-parser/issues/63)) ([cc1b85a](https://github.com/lamiskin/pyegp-parser/commit/cc1b85a9a242643efe780e70eb53b700b478a67a))
+* reject project and task XML nested beyond 256 levels ([#66](https://github.com/lamiskin/pyegp-parser/issues/66)) ([c5f7378](https://github.com/lamiskin/pyegp-parser/commit/c5f7378a3563c69b3caab5abedaf1e84cb2c9e33))
+
 ## [0.2.0](https://github.com/lamiskin/pyegp-parser/compare/v0.1.8...v0.2.0) (2026-12-11)
 
 
